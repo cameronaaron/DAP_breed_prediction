@@ -48,6 +48,19 @@ class ModelContractTests(unittest.TestCase):
         self.assertEqual(config["pure_threshold"], 0.7)
         self.assertTrue(config["prediction_model_path"].endswith("regressor_model0_4-PCA100.pkl"))
 
+    def test_bundled_models_load_and_predict(self):
+        # The bundled pickles only load with the scikit-learn versions the
+        # dependency bounds allow; this fails if those bounds admit one that
+        # cannot unpickle them (scikit-learn 1.10 cannot).
+        import joblib
+        import numpy as np
+
+        config = pipeline._resolve_pretrained_model_config()
+        pca = joblib.load(pipeline.PRETRAINED_PCA_FILE)
+        model = joblib.load(config["prediction_model_path"])
+        X = np.zeros((2, pca.n_components_))
+        self.assertEqual(model.predict(X).shape, (2, 100))
+
     def test_pretrained_registry_rejects_unknown_model(self):
         with self.assertRaisesRegex(ValueError, "Unknown pretrained_model_name"):
             pipeline._resolve_pretrained_model_config(pretrained_model_name="not-a-model")
